@@ -1,0 +1,11 @@
+# Ignore everything
+*
+
+# But not these files
+!app.py
+!generate_mp3.py
+!pict.py
+!wer.py
+
+# Allow directories Git needs internally
+!.gitignore
