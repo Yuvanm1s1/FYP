@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Speech to Text with Whisper</title>
+</head>
+<body>
+  <h2>Press "Start" to record your voice</h2>
+  <button id="record">Start Recording</button>
+  <button id="stop" disabled>Stop Recording</button>
+  <p><b>Transcript:</b></p>
+  <pre id="transcript"></pre>
+
+  <script>
+    let chunks = [];
+    let recorder;
+
+    document.getElementById('record').onclick = async () => {
+      chunks = [];
+      let stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.start();
+
+      document.getElementById('record').disabled = true;
+      document.getElementById('stop').disabled = false;
+      document.getElementById('transcript').textContent = 'Recording...';
+    };
+
+    document.getElementById('stop').onclick = () => {
+      recorder.stop();
+
+      recorder.onstop = async e => {
+        const blob = new Blob(chunks, { type: 'audio/webm' });
+        console.log("Blob size:", blob.size);  // Debugging
+
+        const arrayBuffer = await blob.arrayBuffer();
+
+        const response = await fetch('/transcribe', {
+          method: 'POST',
+          body: arrayBuffer
+        });
+
+        const data = await response.json();
+        document.getElementById('transcript').textContent =
+          data.text || ("Error: " + (data.error || "Unknown error"));
+
+        document.getElementById('record').disabled = false;
+        document.getElementById('stop').disabled = true;
+      };
+    };
+  </script>
+</body>
+</html>
